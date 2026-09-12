@@ -11,7 +11,6 @@ export const projects = pgTable("projects", {
     // RLS Rule: Any logged-in member of this specific org can view or edit this project
     pgPolicy("project_tenant_isolation", {
         for: "all",
-        to: "authenticated",
         using: sql`current_setting('request.jwt.claim.org_id', true) = ${table.orgId}`,
     })
 ]);
@@ -27,7 +26,6 @@ export const financialRecords = pgTable("financial_records", {
     // RLS Rule: Only users carrying an 'org:admin' or 'org:investor' role claim can touch financial table
     pgPolicy("financial_strict_isolation", {
         for: "all",
-        to: "authenticated",
         using: sql`
             (current_setting('request.jwt.claim..org_id', true) = ${table.orgId})
             AND
