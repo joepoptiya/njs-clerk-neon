@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 interface TenantLayoutProps {
     children: React.ReactNode;
@@ -15,10 +15,14 @@ export default async function TenantLayout(props: TenantLayoutProps) {
         redirect("/sign-in");
     }
 
-    // 2. Prevent IDOR / URL Tampering:
-    // Disallow access if the session cookie doens't match the route param
-    if (!activeOrgId || activeOrgId != routeOrgId) {
+    // 2. OrgLess user -> send to select/create org
+    if (!activeOrgId) {
         redirect("/dashboard/select-org");
+    }
+
+    // 3. If Mismatch / Tampering -> 404
+    if (activeOrgId !== routeOrgId) {
+        notFound();
     }
 
     return <>{props.children}</>;

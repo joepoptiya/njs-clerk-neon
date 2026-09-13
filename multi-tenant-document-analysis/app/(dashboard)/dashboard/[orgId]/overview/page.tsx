@@ -1,5 +1,6 @@
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
+import { notFound } from "next/navigation";
 
 interface OverviewPageProps {
   params: Promise<{ orgId: string }>;
@@ -7,7 +8,13 @@ interface OverviewPageProps {
 
 export default async function OverviewPage(props: OverviewPageProps) {
   const { orgId } = await props.params;
-  const { orgRole } = await auth();
+  const { orgId: activeOrgId, orgRole } = await auth();
+
+  // Guardrail: if URL orgId doesn't match the signed-in session orgId, 404
+  if (activeOrgId !== orgId) {
+    console.log("🔥 MISMATCH HIT: Active is", activeOrgId, "but URL is", orgId);
+    notFound();
+  }
 
   return (
     <div className="min-h-screen bg-white">
