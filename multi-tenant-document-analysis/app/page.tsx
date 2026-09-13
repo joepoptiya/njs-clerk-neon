@@ -1,4 +1,5 @@
 import { OrganizationSwitcher, UserButton, SignInButton, Show } from "@clerk/nextjs";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function HomePage() {
   return (
@@ -10,6 +11,8 @@ export default function HomePage() {
         </h1>
 
         <div className="flex items-center gap-4">
+          <ThemeToggle />
+          
           {/* If the user is signed in, show the Org switcher and their profile icon */}
           <Show when="signed-in">
             <OrganizationSwitcher
