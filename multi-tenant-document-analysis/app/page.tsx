@@ -3,31 +3,32 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function HomePage() {
   return (
-    <div className="p-8">
-      {/* 1. Header area with user action */}
-      <header className="flex items-center justify-between border-b pb-4 md-8">
-        <h1 className="text-xl font-boad tracking-tight">
+    <div className="min-h-screen px-4 py-6 sm:px-6 md:px-8 max-w-7xl mx-auto w-full">
+      {/* 1. Header: Stacks vertically on small mobile, rows out on tablet/desktop */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4 mb-8">
+        <h1 className="text-lg sm:text-xl font-bold tracking-tight">
           Multi-Tenant Document Analysis
         </h1>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <ThemeToggle />
-          
-          {/* If the user is signed in, show the Org switcher and their profile icon */}
+
+          {/* Signed-in controls */}
           <Show when="signed-in">
-            <OrganizationSwitcher
-              afterCreateOrganizationUrl="/"
-              afterSelectOrganizationUrl="/"
-              afterLeaveOrganizationUrl="/"
-            />
-            {/* REMOVED afterSignOutUrl to match Core 3 standards */}
-            <UserButton />
+            <div className="flex items-center gap-2">
+              <OrganizationSwitcher
+                afterCreateOrganizationUrl="/"
+                afterSelectOrganizationUrl="/"
+                afterLeaveOrganizationUrl="/"
+              />
+              <UserButton />
+            </div>
           </Show>
 
-          {/* If the user is signed out, show a clean Sign In button */}
+          {/* Signed-out action */}
           <Show when="signed-out">
             <SignInButton mode="modal">
-              <button className="bg-blue-600 text-white font-medium text-sm h-10 px-4 rounded-md cursor-pointer hover:bg-blue-700 transition">
+              <button className="bg-primary text-primary-foreground font-medium text-sm h-9 px-4 rounded-md cursor-pointer hover:opacity-90 transition">
                 Sign In
               </button>
             </SignInButton>
@@ -35,9 +36,9 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* 2. Main content dashboard container */}
+      {/* 2. Main content area */}
       <main>
-        <p className="text-grey-600">
+        <p className="text-sm sm:text-base text-muted-foreground">
           Welcome! Create an organization or select an existing workspace above to get started.
         </p>
       </main>
