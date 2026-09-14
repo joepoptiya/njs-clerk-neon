@@ -26,16 +26,14 @@ export default function RootLayout({
 }) {
   return (
     <ClerkProvider>
-      <html
-        lang="en"
-        suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      >
-        <body className="min-h-full flex flex-col bg-background text-foreground">
+      <html lang="en" suppressHydrationWarning className="h-full antialiased">
+        {/*<body className="min-h-full flex flex-col bg-background text-foreground">*/}
+        <body className="min-h-full min-w-[360px] flex flex-col bg-background text-foreground">
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
             enableSystem
+            enableColorScheme={false}
             disableTransitionOnChange
           >
             {children}

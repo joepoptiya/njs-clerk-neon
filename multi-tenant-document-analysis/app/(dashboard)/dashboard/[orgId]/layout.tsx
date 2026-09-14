@@ -1,5 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
+import { DashboardShell } from "@/components/dashboard-shell";
+
+import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface TenantLayoutProps {
     children: React.ReactNode;
@@ -25,5 +29,6 @@ export default async function TenantLayout(props: TenantLayoutProps) {
         notFound();
     }
 
-    return <>{props.children}</>;
+    return <DashboardShell>{props.children}</DashboardShell>;
 }
+
