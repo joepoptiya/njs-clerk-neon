@@ -32,21 +32,11 @@ This document captures the current architecture, verified milestones, design rul
 
 ---
 
-## 3. Product Anatomy (The "Project as a Container" Model)
+## 3. Authorization Model (Org → Company → Project)
 
-A project represents a fix-and-flip property deal. The root `projects` record is a lightweight container hub to avoid bloated single-table queries. Satellite tables link via `project_id` (foreign key with `cascade` delete).
+Full model — hierarchy, Role/Claim/Capability split, why grants live in Postgres not the JWT, isolation rules per table, and the Phase 1 schema tasks that implement it — moved to **`AUTHORIZATION.md`** to keep this file scannable. Read it before touching `db/schema/` in Phase 1.
 
-**Isolation rule:** only `projects` carries `org_id` and an RLS policy. Every satellite table below is tenant-isolated *transitively* — through its `project_id` foreign key into `projects`, not through its own `org_id` column or policy. Do not add `org_id` to satellite tables; a second copy of the tenant key is one more place to forget a policy or let it drift, and it isn't needed once the FK join is enforced by `projects`' own RLS.
-
-* **Core Project Hub (`projects`):** ID, `org_id`, project name, workflow status (`prospect`, `in_rehab`, `listed`, `closed`). Owns the only tenant RLS policy in this group.
-* **Physical Specs (`project_properties` 1:1):** Street address, city, state, zip, parcel APN, year built, beds, baths, sqft, property type, taxes, HOA.
-* **Underwriting & Valuation (`project_valuations` 1:1):** Purchase price, as-is value, ARV, holding months, purchase/sale closing costs.
-* **Rehab Scope (`project_rehab_items` 1:N):** Granular renovation line items, categories (demolition, plumbing, interior), estimated vs. actual costs.
-* **Capital Stack - Debt (`project_lenders` 1:N):** Hard money lenders and private lenders (rates, points, terms, lien position).
-* **Capital Stack - Equity (`project_investors` 1:N):** Equity partners (capital committed, equity percentage, preferred returns).
-* **Financial Engine Aggregates (`project_analyses` 1:1):** Total required funding, projected net profit, ROI, annualized returns.
-
-`financial_records` (already in `db/schema.ts`) is the one exception: it carries its own `org_id` and role-gated policy (`org:admin`/`org:investor` only), because it needs a stricter access rule than a plain project-membership check. Any future table with an access rule tighter than "same org as the project" should follow that pattern instead of the FK-only one above; everything else should default to FK-only.
+Short version: `companies` is the only table keyed on `org_id`; `projects` hangs off `company_id` only; `project_members` is an explicit per-project grant table (company membership does **not** imply project access) and doubles as the general-purpose grants primitive the tabled document-access feature will reuse (see `DOCUMENT_ANALYSIS_SCOPING.md`).
 
 ---
 
@@ -73,36 +63,14 @@ app/(dashboard)/dashboard/[orgId]/
 
 ### Phase 1: Database & Data Access Layer (`db/`)
 
-- [ ] **1.1 Modular Schema Structure (`db/schema/`):**
-  - [ ] Create `db/schema/projects.ts`: Project container record (`id` UUID PK, `orgId`, `name`, `status`, `createdAt`, `updatedAt`) with `project_tenant_isolation` RLS policy.
-  - [ ] Create `db/schema/properties.ts`: 1:1 physical specs (`projectId` unique FK, `orgId`, `streetAddress`, `city`, `state`, `zip`, `apnParcel`, `yearBuilt`, `beds`, `baths`, `sqft`, `propertyType`, `hoaMonthlyFee`, `annualTaxes`) with RLS policy.
-  - [ ] Create `db/schema/valuations.ts`: 1:1 acquisition & underwriting data (`projectId` unique FK, `orgId`, `purchasePrice`, `asIsValue`, `arv`, `holdingPeriodMonths`, `closingCostsIn`, `closingCostsOut`, `defaultContingencyRate`) with RLS policy.
-  - [ ] Create `db/schema/rehab.ts`: 1:N itemized renovation tasks (`id` UUID PK, `projectId` FK, `orgId`, `category`, `itemName`, `estimatedCost`, `actualCost`) with RLS policy.
-  - [ ] Create `db/schema/financing.ts`: 1:N Debt & Equity records:
-    - `project_lenders` (`id`, `projectId`, `orgId`, `lenderName`, `lenderType`, `loanAmount`, `interestRate`, `pointsOrigination`, `termMonths`, `position`) with RLS policy.
-    - `project_investors` (`id`, `projectId`, `orgId`, `investorName`, `equityCommitted`, `equitySharePercentage`, `preferredReturnRate`) with RLS policy.
-  - [ ] Create `db/schema/analyses.ts`: 1:1 engine metrics (`projectId` unique FK, `orgId`, `requiredFundingTotal`, `projectedProfit`, `projectedRoi`, `annualizedReturn`) with RLS policy.
-  - [ ] Create `db/schema/index.ts`: Central barrel export uniting all tables, relations, and types.
-
-- [ ] **1.2 Migrations & RLS Verification:**
-  - [ ] Update `drizzle.config.ts` to read schema from `./db/schema/index.ts`.
-  - [ ] Run `pnpm drizzle-kit generate` and `pnpm drizzle-kit push`.
-  - [ ] Verify foreign key cascades (`onDelete: "cascade"`) and RLS table enablement across all tables.
-
-- [ ] **1.3 Isolated Read Queries (`db/queries/`):**
-  - [ ] Create `db/queries/projects.ts`:
-    - `getWorkspaceProjects()`: Lightweight query returning `id`, `name`, and `status` for sidebar navigation.
-    - `getProjectContainer(projectId)`: Fetches core project, property specs, and valuation details via `withTenant()`.
-    - `getProjectFinancing(projectId)`: Fetches debt lenders and equity investor lists.
-    - `getProjectRehabScope(projectId)`: Fetches categorized renovation line items.
-    - `getProjectAnalysis(projectId)`: Fetches aggregate profitability calculations.
+Full task list (1.1 schema, 1.2 migrations & RLS verification, 1.3 read queries) lives in **`AUTHORIZATION.md`** — it's the same unit of work as the authorization model itself. Work that phase from there; check items off in that file.
 
 ---
 
 ### Phase 2: Mutation & Business Logic Layer (`server/actions/`)
 
 - [ ] **2.1 Validation Schemas (`lib/validations/`):**
-  - [ ] Create `lib/validations/project.ts`: Zod schemas for deal creation (name, street address, city, state, zip, target purchase price).
+  - [ ] Create `lib/validations/project.ts`: Zod schemas for deal creation (`companyId`, name, street address, city, state, zip, target purchase price).
   - [ ] Create `lib/validations/property.ts`: Zod schema for updating beds, baths, sqft, taxes, and parcel ID.
   - [ ] Create `lib/validations/financing.ts`: Zod schemas for adding/editing lenders and equity investors.
   - [ ] Create `lib/validations/rehab.ts`: Zod schema for adding and toggling itemized scope entries.
@@ -117,9 +85,9 @@ app/(dashboard)/dashboard/[orgId]/
 
 - [ ] **2.3 Server Actions (`server/actions/`):**
   - [ ] Create `server/actions/projects.ts`:
-    - `createProject(formData)`: Validates Zod input, runs atomic transaction via `withTenant()` inserting `projects` + `project_properties` + `project_valuations` + `project_analyses`, and executes `revalidatePath`.
+    - `createProject(formData)`: Validates Zod input, runs atomic transaction via `withTenant()` inserting `projects` (under the given `companyId`) + `project_properties` + `project_valuations` + `project_analyses` + a `project_members` row granting the creating user access, and executes `revalidatePath`. The `project_members` insert is not optional — without it the creator loses access to their own new project the moment the transaction commits.
     - `updateProjectStatus(projectId, status)`: Updates project pipeline status (`prospect` -> `in_rehab` -> `listed` -> `closed`).
-    - `deleteProject(projectId)`: Cascades deletion across all child tables.
+    - `deleteProject(projectId)`: Deletes the `projects` row via `withTenant()`; child tables (including `project_members`) are removed for free by `onDelete: "cascade"` FKs from 1.1 — no manual per-table delete logic.
   - [ ] Create `server/actions/rehab.ts`: `addRehabItem`, `updateRehabItem`, `deleteRehabItem` with automatic recalculation of rehab totals.
   - [ ] Create `server/actions/financing.ts`: `addLenderRecord`, `deleteLenderRecord`, `addInvestorRecord`, `deleteInvestorRecord`.
 
@@ -177,12 +145,13 @@ app/(dashboard)/dashboard/[orgId]/
 ### Phase 5: Verification, Security & Production Hardening
 
 - [ ] **5.1 Multi-Tenant Isolation Security Audit:**
-  - [ ] Confirm cross-tenant IDOR attack fails: navigating to an unowned `projectId` or mismatched `orgId` yields a 404 via Postgres RLS and route gateway[span_0](start_span)[span_0](end_span).
-  - [ ] Verify Server Actions reject any mutation attempt where `auth().orgId` does not match the target record's `orgId`[span_1](start_span)[span_1](end_span).
+  - [ ] Confirm cross-org IDOR attack fails: navigating to an unowned `companyId`/`projectId` or mismatched `orgId` yields a 404 via Postgres RLS and route gateway.
+  - [ ] Confirm cross-project IDOR *within the same org*: a user who belongs to the org (and even the parent company) but has no `project_members` grant for a specific project cannot view or mutate it. This is the case the original org-only model couldn't express and must be explicitly tested now that access is a per-project grant, not inherited membership.
+  - [ ] Verify Server Actions reject any mutation attempt where the acting user has no `project_members` row for the target project's `projectId`, not just an `orgId` match.
 
 - [ ] **5.2 Responsive Layout Verification:**
-  - [ ] Confirm desktop maintains sticky 236px sidebar and content canvas scrolls horizontally below 1180px without collapsing data columns[span_2](start_span)[span_2](end_span).
-  - [ ] Confirm mobile viewports (down to 320px) open the navigation drawer cleanly and pin the topbar without horizontal body drift[span_3](start_span)[span_3](end_span).
+  - [ ] Confirm desktop maintains sticky 236px sidebar and content canvas scrolls horizontally below 1180px without collapsing data columns.
+  - [ ] Confirm mobile viewports (down to 320px) open the navigation drawer cleanly and pin the topbar without horizontal body drift.
 
 - [ ] **5.3 Build & Type Verification:**
-  - [ ] Execute `pnpm build` and verify clean compilation with zero TypeScript errors or Turbopack routing warnings[span_4](start_span)[span_4](end_span).
+  - [ ] Execute `pnpm build` and verify clean compilation with zero TypeScript errors or Turbopack routing warnings.
