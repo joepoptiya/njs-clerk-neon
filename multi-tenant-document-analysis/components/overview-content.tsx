@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 interface OverviewContentProps {
   orgId: string;
   orgRole: string | null;
@@ -31,6 +33,13 @@ export function OverviewContent({ orgId, orgRole }: OverviewContentProps) {
           </div>
         </div>
       </div>
+
+      <Link
+        href={`/dashboard/${orgId}/settings/api-keys`}
+        className="text-sm text-primary underline-offset-4 hover:underline"
+      >
+        Manage API keys →
+      </Link>
     </div>
   );
 }

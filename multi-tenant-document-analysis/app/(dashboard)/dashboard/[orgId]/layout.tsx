@@ -29,6 +29,6 @@ export default async function TenantLayout(props: TenantLayoutProps) {
         notFound();
     }
 
-    return <DashboardShell>{props.children}</DashboardShell>;
+    return <DashboardShell orgId={routeOrgId}>{props.children}</DashboardShell>;
 }
 

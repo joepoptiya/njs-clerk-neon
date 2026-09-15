@@ -3,12 +3,14 @@
 import * as React from "react";
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DashboardNavLinks } from "@/components/dashboard-nav-links";
 
 interface DashboardShellProps {
+  orgId: string;
   children: React.ReactNode;
 }
 
-export function DashboardShell({ children }: DashboardShellProps) {
+export function DashboardShell({ orgId, children }: DashboardShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
@@ -51,7 +53,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-2">
-          {/* Navigation links */}
+          <DashboardNavLinks orgId={orgId} onNavigate={() => setIsMobileMenuOpen(false)} />
         </nav>
       </aside>
 
@@ -85,7 +87,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           </div>
 
           <nav className="flex-1 overflow-y-auto p-2">
-            {/* Navigation links */}
+            <DashboardNavLinks orgId={orgId} />
           </nav>
         </aside>
 
