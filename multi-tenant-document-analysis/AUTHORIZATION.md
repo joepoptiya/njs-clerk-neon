@@ -58,34 +58,148 @@ Instead, `withTenant()` continues to inject only `request.jwt.claim.org_id` / `o
 
 ## Phase 1 schema tasks implementing this model
 
-- [ ] **1.1 Modular Schema Structure (`db/schema/`):**
-  - [ ] Create `db/schema/companies.ts`: `companies` (`id` UUID PK, `orgId`, `name`, `createdAt`, `updatedAt`) with the org-level RLS policy. This is now the only table keyed directly on `orgId`.
-  - [ ] Create `db/schema/projects.ts`: `projects` (`id` UUID PK, `companyId` FK → `companies.id`, `name`, `status`, `createdAt`, `updatedAt`). **No `orgId` column, no RLS policy** — isolated transitively through `companies`.
-  - [ ] Create `db/schema/project-members.ts`: `project_members` (`id` UUID PK, `projectId` FK → `projects.id`, `userId` text — Clerk `sub` — `projectRole`, `createdAt`), unique on (`projectId`, `userId`). The explicit per-project grant: company membership alone does not imply project access.
-  - [ ] Create `db/schema/properties.ts`: 1:1 physical specs (`projectId` unique FK → `projects.id`, `streetAddress`, `city`, `state`, `zip`, `apnParcel`, `yearBuilt`, `beds`, `baths`, `sqft`, `propertyType`, `hoaMonthlyFee`, `annualTaxes`). No `orgId`/`companyId`, no RLS policy — isolated transitively via the FK.
-  - [ ] Create `db/schema/valuations.ts`: 1:1 acquisition & underwriting data (`projectId` unique FK → `projects.id`, `purchasePrice`, `asIsValue`, `arv`, `holdingPeriodMonths`, `closingCostsIn`, `closingCostsOut`, `defaultContingencyRate`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Create `db/schema/rehab.ts`: 1:N itemized renovation tasks (`id` UUID PK, `projectId` FK → `projects.id`, `category`, `itemName`, `estimatedCost`, `actualCost`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Create `db/schema/financing.ts`: 1:N Debt & Equity records:
+- [x] **1.1 Modular Schema Structure (`db/schema/`):**
+  - [x] Create `db/schema/companies.ts`: `companies` (`id` UUID PK, `orgId`, `name`, `createdAt`, `updatedAt`) with the org-level RLS policy. This is now the only table keyed directly on `orgId`.
+  - [x] Create `db/schema/projects.ts`: `projects` (`id` UUID PK, `companyId` FK → `companies.id`, `name`, `status`, `createdAt`, `updatedAt`). **No `orgId` column, no RLS policy** — isolated transitively through `companies`.
+  - [x] Create `db/schema/project-members.ts`: `project_members` (`id` UUID PK, `projectId` FK → `projects.id`, `userId` text — Clerk `sub` — `projectRole`, `createdAt`), unique on (`projectId`, `userId`). The explicit per-project grant: company membership alone does not imply project access.
+  - [x] Create `db/schema/properties.ts`: 1:1 physical specs (`projectId` unique FK → `projects.id`, `streetAddress`, `city`, `state`, `zip`, `apnParcel`, `yearBuilt`, `beds`, `baths`, `sqft`, `propertyType`, `hoaMonthlyFee`, `annualTaxes`). No `orgId`/`companyId`, no RLS policy — isolated transitively via the FK.
+  - [x] Create `db/schema/valuations.ts`: 1:1 acquisition & underwriting data (`projectId` unique FK → `projects.id`, `purchasePrice`, `asIsValue`, `arv`, `holdingPeriodMonths`, `closingCostsIn`, `closingCostsOut`, `defaultContingencyRate`). No `orgId`/`companyId`, no RLS policy.
+  - [x] Create `db/schema/rehab.ts`: 1:N itemized renovation tasks (`id` UUID PK, `projectId` FK → `projects.id`, `category`, `itemName`, `estimatedCost`, `actualCost`). No `orgId`/`companyId`, no RLS policy.
+  - [x] Create `db/schema/financing.ts`: 1:N Debt & Equity records:
     - `project_lenders` (`id`, `projectId` FK → `projects.id`, `lenderName`, `lenderType`, `loanAmount`, `interestRate`, `pointsOrigination`, `termMonths`, `position`). No `orgId`/`companyId`, no RLS policy.
     - `project_investors` (`id`, `projectId` FK → `projects.id`, `investorName`, `equityCommitted`, `equitySharePercentage`, `preferredReturnRate`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Create `db/schema/analyses.ts`: 1:1 engine metrics (`projectId` unique FK → `projects.id`, `requiredFundingTotal`, `projectedProfit`, `projectedRoi`, `annualizedReturn`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Migrate `financial_records` off its current direct `orgId` column onto `projectId` (FK-only, no own RLS policy); re-express its `org:admin`/`org:investor` gate as a `project_role` check joined through `project_members`.
-  - [ ] Create `db/schema/index.ts`: Central barrel export uniting all tables, relations, and types.
+  - [x] Create `db/schema/analyses.ts`: 1:1 engine metrics (`projectId` unique FK → `projects.id`, `requiredFundingTotal`, `projectedProfit`, `projectedRoi`, `annualizedReturn`). No `orgId`/`companyId`, no RLS policy.
+  - [x] Migrate `financial_records` off its current direct `orgId` column onto `projectId` (FK-only, no own RLS policy); re-express its `org:admin`/`org:investor` gate as a `project_role` check joined through `project_members`.
+  - [x] Create `db/schema/index.ts`: Central barrel export uniting all tables, relations, and types.
 
-- [ ] **1.2 Migrations & RLS Verification:**
-  - [ ] Update `drizzle.config.ts` to read schema from `./db/schema/index.ts`.
-  - [ ] Run `pnpm drizzle-kit generate` and `pnpm drizzle-kit push`.
-  - [ ] Verify foreign key cascades (`onDelete: "cascade"`) on every satellite table, and confirm `companies` is the only table with an org-keyed RLS policy.
-  - [ ] Write query-layer isolation tests via `withTenant()`, independent of any route-layer `notFound()` guard:
+- [x] **1.2 Migrations & RLS Verification:**
+  - [x] Update `drizzle.config.ts` to read schema from `./db/schema/index.ts`.
+  - [x] Run `pnpm drizzle-kit generate` and `pnpm drizzle-kit push`.
+  - [x] Verify foreign key cascades (`onDelete: "cascade"`) on every satellite table, and confirm `companies` is the only table with an org-keyed RLS policy (except `financial_records`, which per above has its own stricter policy — everything else FK-only).
+  - [x] Write query-layer isolation tests via `withTenant()`, independent of any route-layer `notFound()` guard (`db/scripts/verify-isolation.ts`):
     - Org isolation: as org A, attempt to fetch a `company_id` (and everything under it) belonging to org B — confirm zero rows.
     - Project-membership isolation: as a user who belongs to the parent company but has **no** `project_members` row for a given project, attempt to fetch that project and its satellite rows — confirm zero rows. A flat org-only test would miss this case.
+  - [x] **BLOCKER (resolved):** `DATABASE_URL` connected as `neondb_owner`, which has `BYPASSRLS` (Postgres table/role owners skip RLS by default). Created a separate `app_user` role (`NOBYPASSRLS`, `GRANT SELECT/INSERT/UPDATE/DELETE` on all tables, no ownership) and repointed `DATABASE_URL` at it. `neondb_owner` is kept as `DATABASE_URL_MIGRATIONS`, used only by `drizzle.config.ts` (migrations need owner privileges RLS is designed to withhold from the app role).
+  - [x] **Second bug found once `app_user` was in place:** with `BYPASSRLS` no longer masking it, both `companies` and `financial_records` policies turned out to have a **NULL `USING` clause live in the database** — `drizzle-kit push`'s first run against this DB dropped the condition (`db/schema/*.ts` and the generated migration SQL were always correct; the live policy just didn't match). A null-qual permissive policy denies every row, so `app_user` initially got zero rows/rejected inserts everywhere, not the expected tenant-scoped subset. Fixed by `DROP POLICY` + `CREATE POLICY ... USING (...)` with the exact condition from the migration file, for both tables. Re-ran `pnpm drizzle-kit push` afterward — reported "No changes detected" and left the fixed policies alone, so this was a one-time introspection issue on the initial push, not a recurring one. **If you ever re-run `push` and see `financial_strict_isolation` or `company_tenant_isolation` change, immediately verify with `SELECT policyname, qual FROM pg_policies` that `qual` is non-null before trusting it.**
+  - [x] Verification: `db/scripts/verify-isolation.ts` run against `app_user` (real, non-bypassing role) now passes all three checks — org isolation, project-membership isolation, and the sanity check that a granted member can still see their own project.
+  - Also fixed along the way (not in the original task list, but load-bearing): `db/index.ts` and `db/scripts/verify-isolation.ts` were using the `neon-http` driver, which **does not support transactions** — `withTenant()`'s `set_config(..., true)` needs a transaction to scope session variables per-request; without one, concurrent requests could read/write under the wrong tenant context. Switched both to `neon-serverless` (`Pool`, websocket-based, real transactions).
 
-- [ ] **1.3 Isolated Read Queries (`db/queries/`):**
-  - [ ] Create `db/queries/companies.ts`:
+- [x] **1.3 Isolated Read Queries (`db/queries/`):**
+  - [x] Create `db/queries/companies.ts`:
     - `getCompanies()`: Companies in the active org, for a company switcher.
-  - [ ] Create `db/queries/projects.ts`:
+  - [x] Create `db/queries/projects.ts`:
     - `getWorkspaceProjects(companyId)`: Lightweight query returning `id`, `name`, and `status` for sidebar navigation — implicitly scoped to projects the current user has a `project_members` grant for, not every project in the company.
     - `getProjectContainer(projectId)`: Fetches core project, property specs, and valuation details via `withTenant()`.
     - `getProjectFinancing(projectId)`: Fetches debt lenders and equity investor lists.
     - `getProjectRehabScope(projectId)`: Fetches categorized renovation line items.
     - `getProjectAnalysis(projectId)`: Fetches aggregate profitability calculations.
+
+---
+
+## Appendix: exact commands run against the live Neon DB (1.2 blocker fixes)
+
+Ran manually, in this order, to fix the two bugs described in 1.2 above. Kept here as
+a runbook — if RLS ever silently breaks again, this is what to check and how it was
+fixed last time. `neondb_owner` connection used throughout (via `DATABASE_URL_MIGRATIONS`);
+all SQL run via `@neondatabase/serverless`'s `Pool`, not `psql`, but is plain SQL and
+works the same either way.
+
+**1. Create the restricted app role** (first two attempts rejected by Neon's control
+plane as "insecure password" despite meeting the stated 12-char/mixed-case bar —
+worked once switched to a 32-char alphanumeric-only password; special characters may
+trip a false positive in Neon's checker):
+
+```sql
+CREATE ROLE app_user NOBYPASSRLS LOGIN PASSWORD '<32-char mixed-case alphanumeric>';
+```
+
+**2. Grant it the privileges the app needs (not ownership):**
+
+```sql
+GRANT USAGE ON SCHEMA public TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user;
+```
+
+**3. Verify the role's attributes:**
+
+```sql
+SELECT rolname, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname = 'app_user';
+-- expect: rolbypassrls = false, rolcanlogin = true
+```
+
+**4. Diagnose the RLS insert failure** that appeared once `app_user` was wired into
+`DATABASE_URL` (this is what led to finding the null-policy bug):
+
+```sql
+BEGIN;
+SELECT set_config('request.jwt.claim.org_id', 'org_test_1', true);
+SELECT current_setting('request.jwt.claim.org_id', true) AS v;
+INSERT INTO companies (org_id, name) VALUES ('org_test_1', 'Test Co') RETURNING *;
+ROLLBACK;
+-- failed with "new row violates row-level security policy for table companies"
+-- even though the setting matched the value being inserted — pointed at the
+-- policy itself, not the session variable.
+```
+
+**5. Inspect the live policy definitions** (this is what to run any time RLS looks
+like it's silently denying or allowing everything):
+
+```sql
+SELECT policyname, qual, with_check FROM pg_policies WHERE tablename = 'companies';
+SELECT policyname, qual, with_check FROM pg_policies WHERE tablename = 'financial_records';
+-- found: qual = NULL on both, despite db/schema/*.ts and the generated migration
+-- SQL always having the correct USING condition. A null-qual PERMISSIVE policy
+-- denies every row — this is why app_user got zero rows / rejected writes
+-- everywhere, not a tenant-scoped subset.
+```
+
+**6. Fix `companies`:**
+
+```sql
+DROP POLICY company_tenant_isolation ON companies;
+
+CREATE POLICY company_tenant_isolation ON companies AS PERMISSIVE FOR ALL TO public
+USING (current_setting('request.jwt.claim.org_id', true) = org_id);
+```
+
+**7. Fix `financial_records`:**
+
+```sql
+DROP POLICY financial_strict_isolation ON financial_records;
+
+CREATE POLICY financial_strict_isolation ON financial_records AS PERMISSIVE FOR ALL TO public
+USING (
+  EXISTS (
+    SELECT 1 FROM project_members
+    WHERE project_members.project_id = financial_records.project_id
+      AND project_members.user_id = current_setting('request.jwt.claim.sub', true)
+      AND project_members.project_role IN ('admin', 'investor')
+  )
+);
+```
+
+**8. Confirm the fix, and that `drizzle-kit push` doesn't undo it:**
+
+```sql
+SELECT tablename, policyname, qual IS NOT NULL AS has_qual FROM pg_policies;
+-- expect: true for both companies and financial_records
+```
+
+```bash
+pnpm drizzle-kit push --force
+# reported "No changes detected" — re-running push did not touch the fixed
+# policies, confirming this was a one-time introspection issue on the very
+# first push against this database, not something that recurs on every run.
+```
+
+**9. Re-verify end-to-end, as `app_user` (not `neondb_owner`):**
+
+```bash
+set -a && source .env && set +a
+pnpm exec tsx db/scripts/verify-isolation.ts
+# PASS: org isolation (companies RLS)
+# PASS: project-membership isolation (project_members join)
+# PASS: sanity check (granted member sees project)
+# All isolation checks passed.
+```
