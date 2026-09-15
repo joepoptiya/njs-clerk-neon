@@ -93,3 +93,113 @@ Instead, `withTenant()` continues to inject only `request.jwt.claim.org_id` / `o
     - `getProjectFinancing(projectId)`: Fetches debt lenders and equity investor lists.
     - `getProjectRehabScope(projectId)`: Fetches categorized renovation line items.
     - `getProjectAnalysis(projectId)`: Fetches aggregate profitability calculations.
+
+---
+
+## Appendix: exact commands run against the live Neon DB (1.2 blocker fixes)
+
+Ran manually, in this order, to fix the two bugs described in 1.2 above. Kept here as
+a runbook — if RLS ever silently breaks again, this is what to check and how it was
+fixed last time. `neondb_owner` connection used throughout (via `DATABASE_URL_MIGRATIONS`);
+all SQL run via `@neondatabase/serverless`'s `Pool`, not `psql`, but is plain SQL and
+works the same either way.
+
+**1. Create the restricted app role** (first two attempts rejected by Neon's control
+plane as "insecure password" despite meeting the stated 12-char/mixed-case bar —
+worked once switched to a 32-char alphanumeric-only password; special characters may
+trip a false positive in Neon's checker):
+
+```sql
+CREATE ROLE app_user NOBYPASSRLS LOGIN PASSWORD '<32-char mixed-case alphanumeric>';
+```
+
+**2. Grant it the privileges the app needs (not ownership):**
+
+```sql
+GRANT USAGE ON SCHEMA public TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user;
+```
+
+**3. Verify the role's attributes:**
+
+```sql
+SELECT rolname, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname = 'app_user';
+-- expect: rolbypassrls = false, rolcanlogin = true
+```
+
+**4. Diagnose the RLS insert failure** that appeared once `app_user` was wired into
+`DATABASE_URL` (this is what led to finding the null-policy bug):
+
+```sql
+BEGIN;
+SELECT set_config('request.jwt.claim.org_id', 'org_test_1', true);
+SELECT current_setting('request.jwt.claim.org_id', true) AS v;
+INSERT INTO companies (org_id, name) VALUES ('org_test_1', 'Test Co') RETURNING *;
+ROLLBACK;
+-- failed with "new row violates row-level security policy for table companies"
+-- even though the setting matched the value being inserted — pointed at the
+-- policy itself, not the session variable.
+```
+
+**5. Inspect the live policy definitions** (this is what to run any time RLS looks
+like it's silently denying or allowing everything):
+
+```sql
+SELECT policyname, qual, with_check FROM pg_policies WHERE tablename = 'companies';
+SELECT policyname, qual, with_check FROM pg_policies WHERE tablename = 'financial_records';
+-- found: qual = NULL on both, despite db/schema/*.ts and the generated migration
+-- SQL always having the correct USING condition. A null-qual PERMISSIVE policy
+-- denies every row — this is why app_user got zero rows / rejected writes
+-- everywhere, not a tenant-scoped subset.
+```
+
+**6. Fix `companies`:**
+
+```sql
+DROP POLICY company_tenant_isolation ON companies;
+
+CREATE POLICY company_tenant_isolation ON companies AS PERMISSIVE FOR ALL TO public
+USING (current_setting('request.jwt.claim.org_id', true) = org_id);
+```
+
+**7. Fix `financial_records`:**
+
+```sql
+DROP POLICY financial_strict_isolation ON financial_records;
+
+CREATE POLICY financial_strict_isolation ON financial_records AS PERMISSIVE FOR ALL TO public
+USING (
+  EXISTS (
+    SELECT 1 FROM project_members
+    WHERE project_members.project_id = financial_records.project_id
+      AND project_members.user_id = current_setting('request.jwt.claim.sub', true)
+      AND project_members.project_role IN ('admin', 'investor')
+  )
+);
+```
+
+**8. Confirm the fix, and that `drizzle-kit push` doesn't undo it:**
+
+```sql
+SELECT tablename, policyname, qual IS NOT NULL AS has_qual FROM pg_policies;
+-- expect: true for both companies and financial_records
+```
+
+```bash
+pnpm drizzle-kit push --force
+# reported "No changes detected" — re-running push did not touch the fixed
+# policies, confirming this was a one-time introspection issue on the very
+# first push against this database, not something that recurs on every run.
+```
+
+**9. Re-verify end-to-end, as `app_user` (not `neondb_owner`):**
+
+```bash
+set -a && source .env && set +a
+pnpm exec tsx db/scripts/verify-isolation.ts
+# PASS: org isolation (companies RLS)
+# PASS: project-membership isolation (project_members join)
+# PASS: sanity check (granted member sees project)
+# All isolation checks passed.
+```
