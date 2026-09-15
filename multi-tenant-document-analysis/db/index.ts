@@ -12,14 +12,9 @@ if (!process.env.DATABASE_URL) {
 // scoped to one transaction so concurrent requests can't leak each other's org/user
 // context — neon-serverless (websocket, real connections) is required here.
 //
-// KNOWN GAP: DATABASE_URL currently connects as neondb_owner, which has BYPASSRLS
-// (Postgres lets table/role owners skip RLS entirely). Every policy below is a
-// no-op until the app connects as a non-owner role without BYPASSRLS — confirmed
-// by db/scripts/verify-isolation.ts, which currently fails cross-org isolation
-// for this reason. Not fixed here: creating DB roles was out of scope for this
-// change. Before relying on RLS in any real environment: CREATE ROLE app_user
-// NOBYPASSRLS LOGIN; GRANT (needed privileges) ON ALL TABLES IN SCHEMA public TO
-// app_user; point DATABASE_URL at app_user's connection string instead.
+// DATABASE_URL must be a NOBYPASSRLS role (e.g. app_user), never the table owner —
+// owners bypass RLS entirely regardless of policies. Migrations (which need owner
+// privileges) use DATABASE_URL_MIGRATIONS instead; see drizzle.config.ts.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { schema });
 
