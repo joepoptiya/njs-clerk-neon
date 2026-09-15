@@ -1,6 +1,5 @@
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import { auth } from "@clerk/nextjs/server";
 import { sql } from "drizzle-orm";
 import * as schema from "./schema";
 
@@ -18,19 +17,28 @@ if (!process.env.DATABASE_URL) {
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { schema });
 
+export interface TenantIdentity {
+  orgId: string;
+  orgRole: string | null;
+  userId: string | null;
+}
+
+// Identity is a required param, not read from Clerk's auth() internally — this
+// function runs for both Clerk-session callers (Server Actions/Components) and
+// API-key callers (route handlers), which resolve identity differently. See
+// db/auth/resolveIdentity.ts (Clerk) and db/auth/resolveApiKey.ts (API key).
 export async function withTenant<T>(
+  identity: TenantIdentity,
   callback: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<T>
 ): Promise<T> {
-  const session = await auth();
-
-  if (!session?.orgId) {
-    throw new Error("withTenant: no active organization in session");
+  if (!identity.orgId) {
+    throw new Error("withTenant: no active organization");
   }
 
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT set_config('request.jwt.claim.org_id', ${session.orgId}, true)`);
-    await tx.execute(sql`SELECT set_config('request.jwt.claim.org_role', ${session.orgRole ?? ""}, true)`);
-    await tx.execute(sql`SELECT set_config('request.jwt.claim.sub', ${session.userId ?? ""}, true)`);
+    await tx.execute(sql`SELECT set_config('request.jwt.claim.org_id', ${identity.orgId}, true)`);
+    await tx.execute(sql`SELECT set_config('request.jwt.claim.org_role', ${identity.orgRole ?? ""}, true)`);
+    await tx.execute(sql`SELECT set_config('request.jwt.claim.sub', ${identity.userId ?? ""}, true)`);
 
     return callback(tx);
   });

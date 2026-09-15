@@ -1,0 +1,1 @@
+ALTER POLICY "api_key_lookup_by_hash" ON "api_keys" TO public USING ("api_keys"."hashed_key" = current_setting('request.api_key_lookup_hash', true) AND "api_keys"."revoked_at" IS NULL);

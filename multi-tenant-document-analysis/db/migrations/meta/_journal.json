@@ -8,6 +8,20 @@
       "when": 1789456711279,
       "tag": "0000_lying_butterfly",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789502944348,
+      "tag": "0001_wild_robin_chapel",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789503147714,
+      "tag": "0002_regular_iron_fist",
+      "breakpoints": true
     }
   ]
 }

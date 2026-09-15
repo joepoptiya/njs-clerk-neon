@@ -1,6 +1,5 @@
-import { auth } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
-import { withTenant } from "@/db";
+import { withTenant, type TenantIdentity } from "@/db";
 import {
   projects,
   projectMembers,
@@ -16,11 +15,11 @@ import {
 // Lightweight list for sidebar navigation. projects has no RLS of its own —
 // org isolation flows through the companies join, and project visibility
 // additionally requires a project_members grant for the current user.
-export async function getWorkspaceProjects(companyId: string) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("getWorkspaceProjects: no authenticated user");
+export async function getWorkspaceProjects(identity: TenantIdentity, companyId: string) {
+  if (!identity.userId) throw new Error("getWorkspaceProjects: identity has no userId");
+  const userId = identity.userId;
 
-  return withTenant((tx) =>
+  return withTenant(identity, (tx) =>
     tx
       .select({ id: projects.id, name: projects.name, status: projects.status })
       .from(projects)
@@ -33,13 +32,28 @@ export async function getWorkspaceProjects(companyId: string) {
   );
 }
 
+// All projects in a company, with NO project_members filter — unlike
+// getWorkspaceProjects above. For admin surfaces (e.g. the API key grant
+// picker) where the caller needs to see every project to pick from, not just
+// ones they personally belong to. org isolation still holds via the
+// companies join/RLS; only the per-user grant check is intentionally absent.
+export async function getAllProjectsForCompany(identity: TenantIdentity, companyId: string) {
+  return withTenant(identity, (tx) =>
+    tx
+      .select({ id: projects.id, name: projects.name, status: projects.status })
+      .from(projects)
+      .innerJoin(companies, eq(companies.id, projects.companyId))
+      .where(eq(projects.companyId, companyId))
+  );
+}
+
 // Core project + property specs + valuation, scoped to the current user's
 // project_members grant (not just company/org membership).
-export async function getProjectContainer(projectId: string) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("getProjectContainer: no authenticated user");
+export async function getProjectContainer(identity: TenantIdentity, projectId: string) {
+  if (!identity.userId) throw new Error("getProjectContainer: identity has no userId");
+  const userId = identity.userId;
 
-  return withTenant(async (tx) => {
+  return withTenant(identity, async (tx) => {
     const [row] = await tx
       .select({
         project: projects,
@@ -61,11 +75,11 @@ export async function getProjectContainer(projectId: string) {
 }
 
 // Debt lenders + equity investors for a project's capital stack.
-export async function getProjectFinancing(projectId: string) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("getProjectFinancing: no authenticated user");
+export async function getProjectFinancing(identity: TenantIdentity, projectId: string) {
+  if (!identity.userId) throw new Error("getProjectFinancing: identity has no userId");
+  const userId = identity.userId;
 
-  return withTenant(async (tx) => {
+  return withTenant(identity, async (tx) => {
     const [member] = await tx
       .select({ id: projectMembers.id })
       .from(projectMembers)
@@ -85,11 +99,11 @@ export async function getProjectFinancing(projectId: string) {
 }
 
 // Categorized renovation line items.
-export async function getProjectRehabScope(projectId: string) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("getProjectRehabScope: no authenticated user");
+export async function getProjectRehabScope(identity: TenantIdentity, projectId: string) {
+  if (!identity.userId) throw new Error("getProjectRehabScope: identity has no userId");
+  const userId = identity.userId;
 
-  return withTenant(async (tx) => {
+  return withTenant(identity, async (tx) => {
     const [member] = await tx
       .select({ id: projectMembers.id })
       .from(projectMembers)
@@ -104,11 +118,11 @@ export async function getProjectRehabScope(projectId: string) {
 }
 
 // Aggregate profitability metrics.
-export async function getProjectAnalysis(projectId: string) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("getProjectAnalysis: no authenticated user");
+export async function getProjectAnalysis(identity: TenantIdentity, projectId: string) {
+  if (!identity.userId) throw new Error("getProjectAnalysis: identity has no userId");
+  const userId = identity.userId;
 
-  return withTenant(async (tx) => {
+  return withTenant(identity, async (tx) => {
     const [row] = await tx
       .select({ analysis: projectAnalyses })
       .from(projectAnalyses)
