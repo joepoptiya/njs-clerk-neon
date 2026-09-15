@@ -1,0 +1,742 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Multi-Tenant Document Analysis API",
+    "description": "Read-only external API for org/company/project data. See API_DESIGN.md in the repo for the design decisions behind this contract.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Org-scoped API key. Resolves to a synthetic user that must be explicitly granted project access via project_members — a new key sees no projects until granted."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Company": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt"
+        ]
+      },
+      "ProjectSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prospect",
+              "in_rehab",
+              "listed",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ]
+      },
+      "Property": {
+        "type": "object",
+        "properties": {
+          "streetAddress": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "zip": {
+            "type": "string"
+          },
+          "apnParcel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "yearBuilt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "beds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "baths": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sqft": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "propertyType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hoaMonthlyFee": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "USD cents"
+          },
+          "annualTaxes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "USD cents"
+          }
+        },
+        "required": [
+          "streetAddress",
+          "city",
+          "state",
+          "zip"
+        ]
+      },
+      "Valuation": {
+        "type": "object",
+        "properties": {
+          "purchasePriceCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "asIsValueCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "arvCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "holdingPeriodMonths": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "closingCostsInCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "closingCostsOutCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "defaultContingencyRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Decimal fraction, e.g. 0.1 = 10%"
+          }
+        }
+      },
+      "ProjectDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prospect",
+              "in_rehab",
+              "listed",
+              "closed"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "property": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Property"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valuation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Valuation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "companyId",
+          "name",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "Lender": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lenderName": {
+            "type": "string"
+          },
+          "lenderType": {
+            "type": "string"
+          },
+          "loanAmountCents": {
+            "type": "integer"
+          },
+          "interestRate": {
+            "type": "number",
+            "description": "Decimal fraction, e.g. 0.085 = 8.5%"
+          },
+          "pointsOrigination": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "termMonths": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "position": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "lenderName",
+          "lenderType",
+          "loanAmountCents",
+          "interestRate"
+        ]
+      },
+      "Investor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "investorName": {
+            "type": "string"
+          },
+          "equityCommittedCents": {
+            "type": "integer"
+          },
+          "equitySharePercentage": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Decimal fraction"
+          },
+          "preferredReturnRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Decimal fraction"
+          }
+        },
+        "required": [
+          "id",
+          "investorName",
+          "equityCommittedCents"
+        ]
+      },
+      "RehabItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "estimatedCostCents": {
+            "type": "integer"
+          },
+          "actualCostCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "itemName",
+          "estimatedCostCents"
+        ]
+      },
+      "Analysis": {
+        "type": "object",
+        "properties": {
+          "requiredFundingTotalCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "projectedProfitCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "projectedRoi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Decimal fraction"
+          },
+          "annualizedReturn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Decimal fraction"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid API key",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found, or not visible to this key's scope (same response either way)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/projects": {
+      "get": {
+        "summary": "List projects in a company",
+        "description": "projects has no org_id of its own (isolation flows through companies) — there is no query for \"all projects in an org\" without specifying a company. See API_DESIGN.md open questions.\n",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProjectSummary"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing companyId query param",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}": {
+      "get": {
+        "summary": "Get a project's core details, property specs, and valuation",
+        "description": "Requires the key's synthetic user to hold a project_members grant for this project — org membership alone is not sufficient.\n",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/rehab-scope": {
+      "get": {
+        "summary": "Get a project's itemized rehab scope",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RehabItem"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/financing": {
+      "get": {
+        "summary": "Get a project's lenders and investors",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lenders": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Lender"
+                      }
+                    },
+                    "investors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Investor"
+                      }
+                    }
+                  },
+                  "required": [
+                    "lenders",
+                    "investors"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/analysis": {
+      "get": {
+        "summary": "Get a project's aggregate profitability metrics",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No analysis exists yet for this project (valid state, not an error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies": {
+      "get": {
+        "summary": "List companies in the caller's org",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Company"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "null",
+                      "description": "Pagination not yet implemented — always null. See API_DESIGN.md open questions."
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/companies/{companyId}": {
+      "get": {
+        "summary": "Get a company by ID",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Company"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    }
+  },
+  "tags": []
+}

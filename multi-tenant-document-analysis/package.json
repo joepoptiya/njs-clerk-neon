@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "generate:openapi": "tsx scripts/generate-openapi.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -28,7 +29,9 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/swagger-jsdoc": "^6.0.4",
     "drizzle-kit": "^0.31.10",
+    "swagger-jsdoc": "^6.3.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5"
