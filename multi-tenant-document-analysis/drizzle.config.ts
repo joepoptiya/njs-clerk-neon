@@ -5,7 +5,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 export default defineConfig({
-  schema: "./db/schema.ts",       // Changed from "./src/db/schema.ts"
+  schema: "./db/schema/index.ts",
   out: "./db/migrations",         // Changed from "./src/db/migrations"
   dialect: "postgresql",
   dbCredentials: {

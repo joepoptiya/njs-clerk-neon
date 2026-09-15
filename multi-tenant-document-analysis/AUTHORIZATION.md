@@ -58,32 +58,34 @@ Instead, `withTenant()` continues to inject only `request.jwt.claim.org_id` / `o
 
 ## Phase 1 schema tasks implementing this model
 
-- [ ] **1.1 Modular Schema Structure (`db/schema/`):**
-  - [ ] Create `db/schema/companies.ts`: `companies` (`id` UUID PK, `orgId`, `name`, `createdAt`, `updatedAt`) with the org-level RLS policy. This is now the only table keyed directly on `orgId`.
-  - [ ] Create `db/schema/projects.ts`: `projects` (`id` UUID PK, `companyId` FK → `companies.id`, `name`, `status`, `createdAt`, `updatedAt`). **No `orgId` column, no RLS policy** — isolated transitively through `companies`.
-  - [ ] Create `db/schema/project-members.ts`: `project_members` (`id` UUID PK, `projectId` FK → `projects.id`, `userId` text — Clerk `sub` — `projectRole`, `createdAt`), unique on (`projectId`, `userId`). The explicit per-project grant: company membership alone does not imply project access.
-  - [ ] Create `db/schema/properties.ts`: 1:1 physical specs (`projectId` unique FK → `projects.id`, `streetAddress`, `city`, `state`, `zip`, `apnParcel`, `yearBuilt`, `beds`, `baths`, `sqft`, `propertyType`, `hoaMonthlyFee`, `annualTaxes`). No `orgId`/`companyId`, no RLS policy — isolated transitively via the FK.
-  - [ ] Create `db/schema/valuations.ts`: 1:1 acquisition & underwriting data (`projectId` unique FK → `projects.id`, `purchasePrice`, `asIsValue`, `arv`, `holdingPeriodMonths`, `closingCostsIn`, `closingCostsOut`, `defaultContingencyRate`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Create `db/schema/rehab.ts`: 1:N itemized renovation tasks (`id` UUID PK, `projectId` FK → `projects.id`, `category`, `itemName`, `estimatedCost`, `actualCost`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Create `db/schema/financing.ts`: 1:N Debt & Equity records:
+- [x] **1.1 Modular Schema Structure (`db/schema/`):**
+  - [x] Create `db/schema/companies.ts`: `companies` (`id` UUID PK, `orgId`, `name`, `createdAt`, `updatedAt`) with the org-level RLS policy. This is now the only table keyed directly on `orgId`.
+  - [x] Create `db/schema/projects.ts`: `projects` (`id` UUID PK, `companyId` FK → `companies.id`, `name`, `status`, `createdAt`, `updatedAt`). **No `orgId` column, no RLS policy** — isolated transitively through `companies`.
+  - [x] Create `db/schema/project-members.ts`: `project_members` (`id` UUID PK, `projectId` FK → `projects.id`, `userId` text — Clerk `sub` — `projectRole`, `createdAt`), unique on (`projectId`, `userId`). The explicit per-project grant: company membership alone does not imply project access.
+  - [x] Create `db/schema/properties.ts`: 1:1 physical specs (`projectId` unique FK → `projects.id`, `streetAddress`, `city`, `state`, `zip`, `apnParcel`, `yearBuilt`, `beds`, `baths`, `sqft`, `propertyType`, `hoaMonthlyFee`, `annualTaxes`). No `orgId`/`companyId`, no RLS policy — isolated transitively via the FK.
+  - [x] Create `db/schema/valuations.ts`: 1:1 acquisition & underwriting data (`projectId` unique FK → `projects.id`, `purchasePrice`, `asIsValue`, `arv`, `holdingPeriodMonths`, `closingCostsIn`, `closingCostsOut`, `defaultContingencyRate`). No `orgId`/`companyId`, no RLS policy.
+  - [x] Create `db/schema/rehab.ts`: 1:N itemized renovation tasks (`id` UUID PK, `projectId` FK → `projects.id`, `category`, `itemName`, `estimatedCost`, `actualCost`). No `orgId`/`companyId`, no RLS policy.
+  - [x] Create `db/schema/financing.ts`: 1:N Debt & Equity records:
     - `project_lenders` (`id`, `projectId` FK → `projects.id`, `lenderName`, `lenderType`, `loanAmount`, `interestRate`, `pointsOrigination`, `termMonths`, `position`). No `orgId`/`companyId`, no RLS policy.
     - `project_investors` (`id`, `projectId` FK → `projects.id`, `investorName`, `equityCommitted`, `equitySharePercentage`, `preferredReturnRate`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Create `db/schema/analyses.ts`: 1:1 engine metrics (`projectId` unique FK → `projects.id`, `requiredFundingTotal`, `projectedProfit`, `projectedRoi`, `annualizedReturn`). No `orgId`/`companyId`, no RLS policy.
-  - [ ] Migrate `financial_records` off its current direct `orgId` column onto `projectId` (FK-only, no own RLS policy); re-express its `org:admin`/`org:investor` gate as a `project_role` check joined through `project_members`.
-  - [ ] Create `db/schema/index.ts`: Central barrel export uniting all tables, relations, and types.
+  - [x] Create `db/schema/analyses.ts`: 1:1 engine metrics (`projectId` unique FK → `projects.id`, `requiredFundingTotal`, `projectedProfit`, `projectedRoi`, `annualizedReturn`). No `orgId`/`companyId`, no RLS policy.
+  - [x] Migrate `financial_records` off its current direct `orgId` column onto `projectId` (FK-only, no own RLS policy); re-express its `org:admin`/`org:investor` gate as a `project_role` check joined through `project_members`.
+  - [x] Create `db/schema/index.ts`: Central barrel export uniting all tables, relations, and types.
 
-- [ ] **1.2 Migrations & RLS Verification:**
-  - [ ] Update `drizzle.config.ts` to read schema from `./db/schema/index.ts`.
-  - [ ] Run `pnpm drizzle-kit generate` and `pnpm drizzle-kit push`.
-  - [ ] Verify foreign key cascades (`onDelete: "cascade"`) on every satellite table, and confirm `companies` is the only table with an org-keyed RLS policy.
-  - [ ] Write query-layer isolation tests via `withTenant()`, independent of any route-layer `notFound()` guard:
+- [x] **1.2 Migrations & RLS Verification:**
+  - [x] Update `drizzle.config.ts` to read schema from `./db/schema/index.ts`.
+  - [x] Run `pnpm drizzle-kit generate` and `pnpm drizzle-kit push`.
+  - [x] Verify foreign key cascades (`onDelete: "cascade"`) on every satellite table, and confirm `companies` is the only table with an org-keyed RLS policy (except `financial_records`, which per above has its own stricter policy — everything else FK-only).
+  - [x] Write query-layer isolation tests via `withTenant()`, independent of any route-layer `notFound()` guard (`db/scripts/verify-isolation.ts`):
     - Org isolation: as org A, attempt to fetch a `company_id` (and everything under it) belonging to org B — confirm zero rows.
     - Project-membership isolation: as a user who belongs to the parent company but has **no** `project_members` row for a given project, attempt to fetch that project and its satellite rows — confirm zero rows. A flat org-only test would miss this case.
+  - [ ] **BLOCKER found while running the above — not fixed, needs a decision:** `DATABASE_URL` connects as `neondb_owner`, which has `BYPASSRLS` (Postgres table/role owners skip RLS by default, regardless of `ENABLE ROW LEVEL SECURITY`). Running `verify-isolation.ts` against the live DB confirms this: org B can currently read org A's `companies` row. **Every RLS policy in this schema is a no-op until the app connects as a separate, restricted role** (`NOBYPASSRLS`, not the table owner). Fix is: `CREATE ROLE app_user NOBYPASSRLS LOGIN PASSWORD '...'; GRANT SELECT/INSERT/UPDATE/DELETE ON ALL TABLES IN SCHEMA public TO app_user;` then point `DATABASE_URL` at `app_user`'s connection string. Deliberately not done in this pass — it's a live change to the shared Neon database's roles, out of scope for a schema/query PR. See `db/index.ts` for the same note in code.
+  - Also fixed along the way (not in the original task list, but load-bearing): `db/index.ts` and `db/scripts/verify-isolation.ts` were using the `neon-http` driver, which **does not support transactions** — `withTenant()`'s `set_config(..., true)` needs a transaction to scope session variables per-request; without one, concurrent requests could read/write under the wrong tenant context. Switched both to `neon-serverless` (`Pool`, websocket-based, real transactions).
 
-- [ ] **1.3 Isolated Read Queries (`db/queries/`):**
-  - [ ] Create `db/queries/companies.ts`:
+- [x] **1.3 Isolated Read Queries (`db/queries/`):**
+  - [x] Create `db/queries/companies.ts`:
     - `getCompanies()`: Companies in the active org, for a company switcher.
-  - [ ] Create `db/queries/projects.ts`:
+  - [x] Create `db/queries/projects.ts`:
     - `getWorkspaceProjects(companyId)`: Lightweight query returning `id`, `name`, and `status` for sidebar navigation — implicitly scoped to projects the current user has a `project_members` grant for, not every project in the company.
     - `getProjectContainer(projectId)`: Fetches core project, property specs, and valuation details via `withTenant()`.
     - `getProjectFinancing(projectId)`: Fetches debt lenders and equity investor lists.
