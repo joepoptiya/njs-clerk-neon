@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import { getCompanyById } from "@/db/queries/companies";
+import { getWorkspaceProjects } from "@/db/queries/projects";
 import { resolveIdentity } from "@/db/auth/resolveIdentity";
 import { CompanyDetail } from "@/components/workspace/company-detail";
 
@@ -23,5 +24,7 @@ export default async function CompanyDetailPage(props: CompanyDetailPageProps) {
     notFound();
   }
 
-  return <CompanyDetail company={company} />;
+  const projects = await getWorkspaceProjects(identity, companyId);
+
+  return <CompanyDetail company={company} projects={projects} />;
 }

@@ -4,13 +4,20 @@ import * as React from "react";
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DashboardNavLinks } from "@/components/dashboard-nav-links";
+import { CompanySidebarNav } from "@/components/workspace/company-sidebar-nav";
+
+interface Company {
+  id: string;
+  name: string;
+}
 
 interface DashboardShellProps {
   orgId: string;
+  companies: Company[];
   children: React.ReactNode;
 }
 
-export function DashboardShell({ orgId, children }: DashboardShellProps) {
+export function DashboardShell({ orgId, companies, children }: DashboardShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
@@ -52,8 +59,13 @@ export function DashboardShell({ orgId, children }: DashboardShellProps) {
           />
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-2">
+        <nav className="flex-1 overflow-y-auto p-2 space-y-4">
           <DashboardNavLinks orgId={orgId} onNavigate={() => setIsMobileMenuOpen(false)} />
+          <CompanySidebarNav
+            orgId={orgId}
+            companies={companies}
+            onNavigate={() => setIsMobileMenuOpen(false)}
+          />
         </nav>
       </aside>
 
@@ -86,8 +98,9 @@ export function DashboardShell({ orgId, children }: DashboardShellProps) {
             />
           </div>
 
-          <nav className="flex-1 overflow-y-auto p-2">
+          <nav className="flex-1 overflow-y-auto p-2 space-y-4">
             <DashboardNavLinks orgId={orgId} />
+            <CompanySidebarNav orgId={orgId} companies={companies} />
           </nav>
         </aside>
 

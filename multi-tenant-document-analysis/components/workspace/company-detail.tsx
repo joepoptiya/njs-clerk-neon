@@ -4,11 +4,18 @@ interface Company {
   createdAt: Date;
 }
 
-interface CompanyDetailProps {
-  company: Company;
+interface Project {
+  id: string;
+  name: string;
+  status: string;
 }
 
-export function CompanyDetail({ company }: CompanyDetailProps) {
+interface CompanyDetailProps {
+  company: Company;
+  projects: Project[];
+}
+
+export function CompanyDetail({ company, projects }: CompanyDetailProps) {
   return (
     <div className="space-y-6">
       <div>
@@ -32,6 +39,28 @@ export function CompanyDetail({ company }: CompanyDetailProps) {
             </span>
           </div>
         </div>
+      </div>
+
+      <div className="max-w-2xl space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Projects
+        </h2>
+        {projects.length === 0 ? (
+          <div className="rounded-lg border border-border bg-card p-6">
+            <p className="text-sm text-muted-foreground">
+              No projects yet. Project creation isn&apos;t built yet — this list will populate once it is.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border rounded-lg border border-border bg-card">
+            {projects.map((project) => (
+              <div key={project.id} className="flex items-center justify-between p-4">
+                <span className="text-sm font-medium">{project.name}</span>
+                <span className="text-xs text-muted-foreground">{project.status}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

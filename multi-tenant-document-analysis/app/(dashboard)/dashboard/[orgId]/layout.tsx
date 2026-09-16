@@ -1,6 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { getCompanies } from "@/db/queries/companies";
+import { resolveIdentity } from "@/db/auth/resolveIdentity";
 
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -29,6 +31,13 @@ export default async function TenantLayout(props: TenantLayoutProps) {
         notFound();
     }
 
-    return <DashboardShell orgId={routeOrgId}>{props.children}</DashboardShell>;
+    const identity = await resolveIdentity();
+    const companies = await getCompanies(identity);
+
+    return (
+        <DashboardShell orgId={routeOrgId} companies={companies}>
+            {props.children}
+        </DashboardShell>
+    );
 }
 
