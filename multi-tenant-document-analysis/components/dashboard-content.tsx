@@ -1,18 +1,18 @@
 import Link from "next/link";
 
-interface OverviewContentProps {
+interface DashboardContentProps {
   orgId: string;
   orgRole: string | null;
 }
 
-export function OverviewContent({ orgId, orgRole }: OverviewContentProps) {
+export function DashboardContent({ orgId, orgRole }: DashboardContentProps) {
   return (
     <div className="space-y-6">
       {/* Title block */}
       <div>
-        <h1 className="text-xl font-bold tracking-tight">Workspace Overview</h1>
+        <h1 className="text-xl font-bold tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
-          Active tenant session and role permissions.
+          Active tenant session and role permissions. Debug view — not a product screen.
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export function OverviewContent({ orgId, orgRole }: OverviewContentProps) {
       </div>
 
       <Link
-        href={`/dashboard/${orgId}/settings/api-keys`}
+        href={`/app/${orgId}/settings/api-keys`}
         className="text-sm text-primary underline-offset-4 hover:underline"
       >
         Manage API keys →

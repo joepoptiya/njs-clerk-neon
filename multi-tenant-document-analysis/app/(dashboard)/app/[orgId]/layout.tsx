@@ -23,7 +23,7 @@ export default async function TenantLayout(props: TenantLayoutProps) {
 
     // 2. OrgLess user -> send to select/create org
     if (!activeOrgId) {
-        redirect("/dashboard/select-org");
+        redirect("/app/select-org");
     }
 
     // 3. If Mismatch / Tampering -> 404

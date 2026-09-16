@@ -1,12 +1,12 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
-import { OverviewContent } from "@/components/overview-content";
+import { DashboardContent } from "@/components/dashboard-content";
 
-interface OverviewPageProps {
+interface DashboardPageProps {
   params: Promise<{ orgId: string }>;
 }
 
-export default async function OverviewPage(props: OverviewPageProps) {
+export default async function DashboardPage(props: DashboardPageProps) {
   const { orgId } = await props.params;
   const { orgId: activeOrgId, orgRole } = await auth();
 
@@ -15,5 +15,5 @@ export default async function OverviewPage(props: OverviewPageProps) {
     notFound();
   }
 
-  return <OverviewContent orgId={orgId} orgRole={orgRole ?? null} />;
+  return <DashboardContent orgId={orgId} orgRole={orgRole ?? null} />;
 }

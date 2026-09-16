@@ -57,7 +57,7 @@ export function CompanySidebarNav({ orgId, companies, onNavigate }: CompanySideb
       <select
         value={selectedCompanyId}
         onChange={(e) => {
-          if (e.target.value) router.push(`/dashboard/${orgId}/companies/${e.target.value}`);
+          if (e.target.value) router.push(`/app/${orgId}/companies/${e.target.value}`);
         }}
         className="h-8 w-full rounded-md border border-border bg-background px-2 text-sm"
       >
@@ -92,7 +92,7 @@ export function CompanySidebarNav({ orgId, companies, onNavigate }: CompanySideb
               )}
               {!isPending &&
                 projects.map((project) => {
-                  const href = `/dashboard/${orgId}/companies/${selectedCompanyId}/projects/${project.id}`;
+                  const href = `/app/${orgId}/companies/${selectedCompanyId}/projects/${project.id}`;
                   const isActive = pathname === href;
                   return (
                     <Link

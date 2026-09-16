@@ -12,7 +12,7 @@ export default async function SelectOrgPage() {
 
     // 2. If the user already has an active org selected, send them directly to the portfolio
     if (orgId) {
-        redirect(`/dashboard/${orgId}/portfolio`);
+        redirect(`/app/${orgId}/portfolio`);
     }
 
     return (
@@ -27,8 +27,8 @@ export default async function SelectOrgPage() {
                 <div>
                     <OrganizationList
                         hidePersonal={true}
-                        afterSelectOrganizationUrl="/dashboard/:id/portfolio"
-                        afterCreateOrganizationUrl="/dashboard/:id/portfolio"
+                        afterSelectOrganizationUrl="/app/:id/portfolio"
+                        afterCreateOrganizationUrl="/app/:id/portfolio"
                     />
                 </div>
             </div>

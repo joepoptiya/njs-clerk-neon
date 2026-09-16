@@ -19,6 +19,6 @@ export async function createCompany(orgId: string, formData: FormData) {
     tx.insert(companies).values({ orgId, name: parsed.data.name })
   );
 
-  revalidatePath(`/dashboard/${orgId}/companies`);
+  revalidatePath(`/app/${orgId}/companies`);
   return { error: null };
 }

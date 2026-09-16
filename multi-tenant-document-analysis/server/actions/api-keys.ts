@@ -38,7 +38,7 @@ export async function createApiKey(orgId: string, name: string) {
     tx.insert(apiKeys).values({ orgId, name: name.trim(), hashedKey, createdByUserId: identity.userId! })
   );
 
-  revalidatePath(`/dashboard/${orgId}/settings/api-keys`);
+  revalidatePath(`/app/${orgId}/settings/api-keys`);
   return { rawKey };
 }
 
@@ -50,7 +50,7 @@ export async function revokeApiKey(orgId: string, apiKeyId: string) {
     tx.update(apiKeys).set({ revokedAt: new Date() }).where(eq(apiKeys.id, apiKeyId))
   );
 
-  revalidatePath(`/dashboard/${orgId}/settings/api-keys`);
+  revalidatePath(`/app/${orgId}/settings/api-keys`);
 }
 
 // Grants the key's synthetic user access to a project — same project_members
@@ -66,7 +66,7 @@ export async function grantApiKeyProject(orgId: string, apiKeyId: string, projec
       .onConflictDoNothing()
   );
 
-  revalidatePath(`/dashboard/${orgId}/settings/api-keys`);
+  revalidatePath(`/app/${orgId}/settings/api-keys`);
 }
 
 export async function revokeApiKeyProject(orgId: string, apiKeyId: string, projectId: string) {
@@ -80,5 +80,5 @@ export async function revokeApiKeyProject(orgId: string, apiKeyId: string, proje
       .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, syntheticUserId)))
   );
 
-  revalidatePath(`/dashboard/${orgId}/settings/api-keys`);
+  revalidatePath(`/app/${orgId}/settings/api-keys`);
 }

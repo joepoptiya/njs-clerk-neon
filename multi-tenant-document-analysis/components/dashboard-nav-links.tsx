@@ -11,8 +11,8 @@ interface DashboardNavLinksProps {
 
 const LINKS = [
   { label: "Portfolio", segment: "portfolio" },
-  { label: "Overview", segment: "overview" },
   { label: "Companies", segment: "companies" },
+  { label: "Dashboard", segment: "dashboard" },
   { label: "API Keys", segment: "settings/api-keys" },
 ];
 
@@ -22,7 +22,7 @@ export function DashboardNavLinks({ orgId, onNavigate }: DashboardNavLinksProps)
   return (
     <div className="space-y-1">
       {LINKS.map((link) => {
-        const href = `/dashboard/${orgId}/${link.segment}`;
+        const href = `/app/${orgId}/${link.segment}`;
         const isActive = pathname === href;
         return (
           <Link
