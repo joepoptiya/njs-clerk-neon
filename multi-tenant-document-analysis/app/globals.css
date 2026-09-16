@@ -5,12 +5,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-heading: var(--font-barlow-semi-condensed);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,79 +47,274 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* FlipPositive v3 semantic tokens, exposed as Tailwind utilities
+     (bg-fp-surface-card, text-fp-text-secondary, border-fp-border-card, ...) */
+  --color-fp-surface-app: var(--surface-app);
+  --color-fp-surface-chrome: var(--surface-chrome);
+  --color-fp-surface-card: var(--surface-card);
+  --color-fp-surface-raised: var(--surface-raised);
+  --color-fp-surface-track: var(--surface-track);
+  --color-fp-surface-inset: var(--surface-inset);
+  --color-fp-text-primary: var(--text-primary);
+  --color-fp-text-numeric: var(--text-numeric);
+  --color-fp-text-secondary: var(--text-secondary);
+  --color-fp-text-muted: var(--text-muted);
+  --color-fp-text-faint: var(--text-faint);
+  --color-fp-accent: var(--fp-orange-500);
+  --color-fp-accent-ink: var(--accent-ink);
+  --color-fp-accent-hover: var(--accent-hover);
+  --color-fp-accent-wash: var(--accent-wash);
+  --color-fp-on-accent: var(--on-accent);
+  --color-fp-on-solid: var(--on-solid);
+  --color-fp-border-hairline: var(--border-hairline);
+  --color-fp-border-card: var(--border-card);
+  --color-fp-border-strong: var(--border-strong);
+  --color-fp-status-ontrack-fg: var(--status-ontrack-fg);
+  --color-fp-status-ontrack-bg: var(--status-ontrack-bg);
+  --color-fp-status-ontrack-bd: var(--status-ontrack-bd);
+  --color-fp-status-pending-fg: var(--status-pending-fg);
+  --color-fp-status-pending-bg: var(--status-pending-bg);
+  --color-fp-status-pending-bd: var(--status-pending-bd);
+  --color-fp-status-risk-fg: var(--status-risk-fg);
+  --color-fp-status-risk-bg: var(--status-risk-bg);
+  --color-fp-status-risk-bd: var(--status-risk-bd);
+  --font-display: var(--font-barlow-semi-condensed), system-ui, sans-serif;
 }
 
 :root {
-  /* 60% Canvas */
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* FlipPositive design system v3 — light (default). Not an inversion:
+     surfaces go warm-neutral, and every colour used as ink darkens to hold
+     4.5:1 on white. See tokens/colors.css for the full rationale. */
 
-  /* 30% Structural Surfaces & Neutral Accents */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.95 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.95 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.95 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --border: oklch(0.9 0 0);
-  --input: oklch(0.9 0 0);
+  /* Brand orange is a fill and never changes between themes — declared once
+     here rather than per-theme block. Only accent-ink (the darkened text
+     value) actually varies by theme; see below. */
+  --fp-orange-500: #F5910E;
+  --fp-orange-400: #ffab3d;
+  --fp-orange-300: #FFC46B;
 
-  /* 10% Accent (Violet Brand Accent) */
-  --primary: oklch(0.55 0.22 275);
-  --primary-foreground: oklch(0.985 0 0);
-  --ring: oklch(0.55 0.22 275);
+  --fp-navy-900: #F1F4F9;
+  --fp-navy-800: #FFFFFF;
+  --fp-navy-700: #FFFFFF;
+  --fp-navy-600: #EDF1F7;
+  --fp-navy-500: #E1E7F0;
+  --fp-navy-400: #CBD5E4;
+  --fp-navy-300: #AEBCD0;
 
-  --destructive: oklch(0.577 0.245 27.325);
-  --radius: 0.625rem;
+  --fp-text-1: #0B1220;
+  --fp-text-2: #16233A;
+  --fp-text-3: #33455F;
+  --fp-text-4: #4E6079;
+  --fp-text-5: #64758F;
+  --fp-text-6: #7E8EA6;
 
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.55 0.22 275);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.95 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.9 0 0);
-  --sidebar-ring: oklch(0.55 0.22 275);
+  --fp-line-1: #DBE2ED;
+  --fp-line-2: #E9EEF5;
+  --fp-line-3: #C6D0E0;
+
+  --fp-green-500: #15803D;
+  --fp-green-300: #15803D;
+  --fp-amber-500: #B45309;
+  --fp-amber-300: #8F4A06;
+  --fp-red-500: #C0271F;
+  --fp-red-300: #A81C15;
+  --fp-info-400: #1D4ED8;
+
+  --surface-app: #F1F4F9;
+  --surface-chrome: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-raised: #EDF1F7;
+  --surface-track: #E1E7F0;
+  --surface-inset: #F6F8FC;
+  --surface-scrim: rgba(5,9,17,.45);
+
+  --text-primary: #16233A;
+  --text-numeric: #0B1220;
+  --text-secondary: #4E6079;
+  --text-muted: #64758F;
+  --text-faint: #7E8EA6;
+  --text-on-accent: #0F1A2E;
+  --on-accent: #0F1A2E;
+  --on-solid: #FFFFFF;
+
+  --accent-ink: #A65C04;
+  --accent-hover: #D87C09;
+  --accent-wash: rgba(245,145,14,.10);
+
+  --info: #1D4ED8;
+
+  --status-ontrack-fg: #15803D;
+  --status-ontrack-bg: rgba(21,128,61,.10);
+  --status-ontrack-bd: rgba(21,128,61,.30);
+  --status-pending-fg: #8F4A06;
+  --status-pending-bg: rgba(180,83,9,.10);
+  --status-pending-bd: rgba(180,83,9,.28);
+  --status-risk-fg: #A81C15;
+  --status-risk-bg: rgba(192,39,31,.09);
+  --status-risk-bd: rgba(192,39,31,.28);
+  --status-neutral-fg: #4E6079;
+  --status-neutral-bg: rgba(78,96,121,.10);
+  --status-neutral-bd: rgba(78,96,121,.24);
+
+  --border-hairline: #E9EEF5;
+  --border-card: #DBE2ED;
+  --border-strong: #C6D0E0;
+
+  --chrome-scrim: rgba(255,255,255,.92);
+  --glow-live: rgba(21,128,61,.16);
+  --glow-accent: rgba(245,145,14,.28);
+
+  /* shadcn aliases, mapped onto the v3 tokens above */
+  --background: var(--surface-app);
+  --foreground: var(--text-primary);
+  --card: var(--surface-card);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--text-primary);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-raised);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-raised);
+  --accent-foreground: var(--text-primary);
+  --border: var(--border-card);
+  --input: var(--fp-navy-400);
+  --primary: #F5910E;
+  --primary-foreground: var(--text-on-accent);
+  --ring: #F5910E;
+  --destructive: var(--fp-red-500);
+  --radius: 0.5rem;
+
+  --sidebar: var(--surface-chrome);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: #F5910E;
+  --sidebar-primary-foreground: var(--text-on-accent);
+  --sidebar-accent: var(--surface-raised);
+  --sidebar-accent-foreground: var(--text-primary);
+  --sidebar-border: var(--border-card);
+  --sidebar-ring: #F5910E;
+  color-scheme: light;
 }
 
 .dark {
-  /* 60% Canvas */
-  --background: oklch(0.13 0 0);
-  --foreground: oklch(0.985 0 0);
+  /* FlipPositive design system v3 — dark. Ported verbatim from
+     fp-design-system/v3 tokens/colors.css. See that file for the ink/fill
+     rationale before changing anything here. Selector matches next-themes'
+     attribute="class" mechanism (.dark on <html>), not the source system's
+     data-theme attribute. */
+  --fp-navy-900: #0B1220;
+  --fp-navy-800: #0F1A2E;
+  --fp-navy-700: #101B2F;
+  --fp-navy-600: #152340;
+  --fp-navy-500: #1B2942;
+  --fp-navy-400: #26344d;
+  --fp-navy-300: #334A6B;
+  /* --fp-orange-* is theme-constant, declared once in :root. */
 
-  /* 30% Structural Surfaces & Neutral Accents */
-  --card: oklch(0.18 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.24 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.24 0 0);
-  --muted-foreground: oklch(0.68 0 0);
-  --accent: oklch(0.24 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
+  --fp-text-1: #F2F6FC;
+  --fp-text-2: #E7ECF5;
+  --fp-text-3: #C9D6EA;
+  --fp-text-4: #9FB0CB;
+  --fp-text-5: #7B8CA8;
+  --fp-text-6: #5A6B87;
 
-  /* 10% Accent (Vibrant in dark mode) */
-  --primary: oklch(0.65 0.22 275);
-  --primary-foreground: oklch(0.13 0 0);
-  --ring: oklch(0.65 0.22 275);
+  --fp-green-500: #16A34A;
+  --fp-green-300: #4ADE80;
+  --fp-amber-500: #F5A623;
+  --fp-amber-300: #FBBF24;
+  --fp-red-500: #DC2626;
+  --fp-red-300: #F87171;
 
-  --destructive: oklch(0.704 0.191 22.216);
+  --fp-line-1: #1E2C45;
+  --fp-line-2: #172439;
+  --fp-line-3: #2A3A57;
 
-  --sidebar: oklch(0.16 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.65 0.22 275);
-  --sidebar-primary-foreground: oklch(0.13 0 0);
-  --sidebar-accent: oklch(0.24 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.65 0.22 275);
+  --surface-app: var(--fp-navy-900);
+  --surface-chrome: var(--fp-navy-800);
+  --surface-card: var(--fp-navy-700);
+  --surface-raised: var(--fp-navy-600);
+  --surface-track: var(--fp-navy-500);
+  --surface-inset: var(--fp-navy-800);
+  --surface-scrim: rgba(5,9,17,.6);
+
+  --fp-info-400: #93C5FD;
+  --fp-info-600: #1D4ED8;
+  --info: var(--fp-info-400);
+
+  --trade-1: #F5910E;
+  --trade-2: #93C5FD;
+  --trade-3: #FCD34D;
+  --trade-4: #86EFAC;
+  --trade-5: #F0ABFC;
+  --trade-6: #FDBA74;
+  --trade-7: #FCA5A5;
+  --trade-8: #C4B5FD;
+
+  --text-primary: var(--fp-text-2);
+  --text-numeric: var(--fp-text-1);
+  --text-secondary: var(--fp-text-4);
+  --text-muted: var(--fp-text-5);
+  --text-faint: var(--fp-text-6);
+  --text-on-accent: #0F1A2E;
+
+  --accent-ink: var(--fp-orange-500);
+  --accent-hover: var(--fp-orange-400);
+  --accent-wash: rgba(245,145,14,.06);
+  --on-accent: #0F1A2E;
+  --on-solid: #FFFFFF;
+
+  --status-ontrack-fg: var(--fp-green-300);
+  --status-ontrack-bg: rgba(22,163,74,.14);
+  --status-ontrack-bd: rgba(22,163,74,.35);
+  --status-pending-fg: var(--fp-amber-300);
+  --status-pending-bg: rgba(245,158,11,.14);
+  --status-pending-bd: rgba(245,158,11,.35);
+  --status-risk-fg: var(--fp-red-300);
+  --status-risk-bg: rgba(220,38,38,.14);
+  --status-risk-bd: rgba(220,38,38,.35);
+  --status-neutral-fg: var(--fp-text-4);
+  --status-neutral-bg: rgba(107,124,153,.14);
+  --status-neutral-bd: rgba(107,124,153,.3);
+
+  --border-hairline: var(--fp-line-2);
+  --border-card: var(--fp-line-1);
+  --border-strong: var(--fp-line-3);
+
+  --chrome-scrim: rgba(11,18,32,.93);
+  --blur-chrome: blur(10px);
+  --glow-live: rgba(22,163,74,.18);
+  --glow-accent: rgba(245,145,14,.2);
+
+  /* shadcn aliases, mapped onto the v3 tokens above */
+  --background: var(--surface-app);
+  --foreground: var(--text-primary);
+  --card: var(--surface-card);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--text-primary);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-raised);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-raised);
+  --accent-foreground: var(--text-primary);
+  --border: var(--border-card);
+  --input: var(--fp-navy-400);
+  --primary: var(--fp-orange-500);
+  --primary-foreground: var(--text-on-accent);
+  --ring: var(--fp-orange-500);
+  --destructive: var(--fp-red-500);
+
+  --sidebar: var(--surface-chrome);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--fp-orange-500);
+  --sidebar-primary-foreground: var(--text-on-accent);
+  --sidebar-accent: var(--surface-raised);
+  --sidebar-accent-foreground: var(--text-primary);
+  --sidebar-border: var(--border-card);
+  --sidebar-ring: var(--fp-orange-500);
+  color-scheme: dark;
 }
 
 @layer base {
