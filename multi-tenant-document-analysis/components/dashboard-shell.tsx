@@ -141,12 +141,10 @@ export function DashboardShell({ orgId, companies, children }: DashboardShellPro
             </div>
           </header>
 
-          {/* 5. Scrollable Workspace */}
-          <div className="flex-1 overflow-x-auto">
-            <main className="w-full min-w-0 md:min-w-[1180px] p-4 sm:p-6 md:p-[24px_26px_60px]">
-                {children}
-            </main>
-          </div>
+          {/* 5. Workspace */}
+          <main className="w-full min-w-0 p-4 sm:p-6 md:p-[24px_26px_60px]">
+            {children}
+          </main>
 
         </div>
       </div>
