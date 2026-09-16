@@ -53,8 +53,8 @@ export function DashboardShell({ orgId, companies, children }: DashboardShellPro
         <div className="border-b border-border p-3">
           <OrganizationSwitcher
             hidePersonal={true}
-            afterSelectOrganizationUrl="/dashboard/:id/overview"
-            afterCreateOrganizationUrl="/dashboard/:id/overview"
+            afterSelectOrganizationUrl="/dashboard/:id/portfolio"
+            afterCreateOrganizationUrl="/dashboard/:id/portfolio"
             afterLeaveOrganizationUrl="/dashboard/select-org"
           />
         </div>
@@ -92,8 +92,8 @@ export function DashboardShell({ orgId, companies, children }: DashboardShellPro
           <div className="border-b border-border p-3">
             <OrganizationSwitcher
               hidePersonal={true}
-              afterSelectOrganizationUrl="/dashboard/:id/overview"
-              afterCreateOrganizationUrl="/dashboard/:id/overview"
+              afterSelectOrganizationUrl="/dashboard/:id/portfolio"
+              afterCreateOrganizationUrl="/dashboard/:id/portfolio"
               afterLeaveOrganizationUrl="/dashboard/select-org"
             />
           </div>

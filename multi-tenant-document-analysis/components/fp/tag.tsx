@@ -1,4 +1,6 @@
 // Ported from fp-design-system/v3 components/core/Tag.jsx.
+// Shared between the marketing site and the logged-in app — the three brand
+// statuses (ON TRACK / PENDING / AT RISK) must keep the same colours everywhere.
 const TONES = {
   ontrack: ["var(--status-ontrack-bg)", "var(--status-ontrack-fg)", "var(--status-ontrack-bd)"],
   pending: ["var(--status-pending-bg)", "var(--status-pending-fg)", "var(--status-pending-bd)"],

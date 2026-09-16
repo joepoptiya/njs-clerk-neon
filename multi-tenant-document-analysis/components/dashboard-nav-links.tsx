@@ -10,6 +10,7 @@ interface DashboardNavLinksProps {
 }
 
 const LINKS = [
+  { label: "Portfolio", segment: "portfolio" },
   { label: "Overview", segment: "overview" },
   { label: "Companies", segment: "companies" },
   { label: "API Keys", segment: "settings/api-keys" },

@@ -5,7 +5,7 @@
 // 360px phone — plain minmax(Npx,1fr) does not. Keep it on every grid below.
 import { SignUpButton } from "@clerk/nextjs";
 import { Logo } from "./logo";
-import { Tag } from "./tag";
+import { Tag } from "@/components/fp/tag";
 import { CONTENT } from "./content";
 
 const sectionStyle: React.CSSProperties = {

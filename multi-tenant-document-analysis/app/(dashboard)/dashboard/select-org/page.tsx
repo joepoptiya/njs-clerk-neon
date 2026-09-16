@@ -10,11 +10,10 @@ export default async function SelectOrgPage() {
         redirect("/sign-in");
     }
 
-    // 2. If the user already has an active org selected, send them directly to the overview
+    // 2. If the user already has an active org selected, send them directly to the portfolio
     if (orgId) {
-        //redirect("/dashboard/${orgId}/overview");
-        redirect(`/dashboard/${orgId}/overview`);
-    } 
+        redirect(`/dashboard/${orgId}/portfolio`);
+    }
 
     return (
         <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-zinc-50">
@@ -28,8 +27,8 @@ export default async function SelectOrgPage() {
                 <div>
                     <OrganizationList
                         hidePersonal={true}
-                        afterSelectOrganizationUrl="/dashboard/:id/overview"
-                        afterCreateOrganizationUrl="/dashboard/:id/overview"
+                        afterSelectOrganizationUrl="/dashboard/:id/portfolio"
+                        afterCreateOrganizationUrl="/dashboard/:id/portfolio"
                     />
                 </div>
             </div>
